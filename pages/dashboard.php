@@ -1,34 +1,62 @@
 <?php
+/**
+ * HALAMAN DASHBOARD (PANEL UTAMA)
+ * Halaman ini berfungsi sebagai pusat informasi (ringkasan data).
+ * Fokus utamanya adalah mengolah data mentah dari database menjadi informasi statistik 
+ * yang membantu manajemen dalam memantau kehadiran karyawan secara real-time.
+ */
+
 session_start();
 define('BASE_URL', '..');
 require_once '../config/database.php';
 require_once '../config/auth.php';
+
+// Proteksi: Memastikan hanya user yang sudah login yang bisa mengakses dashboard
 checkLogin();
 
 $db = getDB();
-$today = date('Y-m-d');
-$bulan = date('m');
-$tahun = date('Y');
+$today = date('Y-m-d'); // Mengambil tanggal hari ini (format: YYYY-MM-DD)
+$bulan = date('m');     // Mengambil bulan saat ini
+$tahun = date('Y');     // Mengambil tahun saat ini
 
-// Statistik hari ini
+/**
+ * PENGAMBILAN DATA STATISTIK (HARI INI)
+ * Menghitung jumlah data berdasarkan status tertentu menggunakan SQL COUNT.
+ */
+
+// Menghitung total seluruh karyawan yang terdaftar
 $total_karyawan = $db->query("SELECT COUNT(*) as c FROM karyawan")->fetch_assoc()['c'];
 
+// Menghitung jumlah karyawan yang sudah absen dengan status tertentu untuk HARI INI
 $hadir  = $db->query("SELECT COUNT(*) as c FROM absensi WHERE tanggal='$today' AND status='hadir'")->fetch_assoc()['c'];
 $izin   = $db->query("SELECT COUNT(*) as c FROM absensi WHERE tanggal='$today' AND status='izin'")->fetch_assoc()['c'];
 $sakit  = $db->query("SELECT COUNT(*) as c FROM absensi WHERE tanggal='$today' AND status='sakit'")->fetch_assoc()['c'];
 $alpha  = $db->query("SELECT COUNT(*) as c FROM absensi WHERE tanggal='$today' AND status='alpha'")->fetch_assoc()['c'];
+
+// Logika Matematika: Karyawan yang belum absen = Total Karyawan - (Semua yang sudah absen)
 $belum  = $total_karyawan - $hadir - $izin - $sakit - $alpha;
 
-// Rekap bulan ini
+/**
+ * REKAPITULASI BULAN INI (DATA AGREGASI)
+ * Mengambil data akumulasi selama satu bulan penuh untuk ditampilkan dalam bentuk progress bar.
+ * Menggunakan GROUP BY status untuk mengelompokkan hasil hitung per kategori.
+ */
 $rekap = $db->query("
     SELECT status, COUNT(*) as total 
     FROM absensi 
     WHERE MONTH(tanggal)='$bulan' AND YEAR(tanggal)='$tahun'
     GROUP BY status
 ")->fetch_all(MYSQLI_ASSOC);
+
+// Mengubah format array agar lebih mudah dipanggil berdasarkan key statusnya
 $rekapMap = array_column($rekap, 'total', 'status');
 
-// Absensi terbaru
+/**
+ * DATA TERBARU (HISTORI)
+ * Menampilkan 8 data absensi terakhir yang masuk ke sistem.
+ * Menggunakan JOIN untuk menghubungkan tabel 'absensi' dengan tabel 'karyawan' 
+ * agar bisa menampilkan nama karyawan dan jabatannya.
+ */
 $recent = $db->query("
     SELECT a.*, k.nama_karyawan, k.jabatan 
     FROM absensi a 

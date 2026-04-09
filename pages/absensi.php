@@ -1,4 +1,24 @@
 <?php
+/**
+ * HALAMAN PENCATATAN ABSENSI (LOGIKA UTAMA APLIKASI)
+ * Nasya, bagian ini adalah yang paling penting untuk dijelaskan saat sidang!
+ * 
+ * PENJELASAN ALUR PENCATATAN:
+ * 1. PROSES PENYARINGAN (FILTER): 
+ *    Sistem akan mengambil tanggal yang dipilih admin (lewat input tanggal). 
+ *    Jika tidak memilih, otomatis menggunakan tanggal hari ini (date('Y-m-d')).
+ * 
+ * 2. PENAMPILAN DATA (READ):
+ *    Sistem menampilkan seluruh nama karyawan dan mencocokkannya dengan 
+ *    data di tabel 'absensi' untuk tanggal tersebut.
+ * 
+ * 3. PROSES SIMPAN (UPSERT - Update or Insert):
+ *    Ini adalah logika "pintar" di mana sistem mengecek:
+ *    - Jika karyawan SUDAH ABSEN di tanggal itu, maka sistem akan meng-UPDATE (mengubah) datanya.
+ *    - Jika karyawan BELUM ABSEN, maka sistem akan meng-INSERT (menambah) data baru.
+ *    Sehingga tidak akan terjadi data ganda pada tanggal yang sama.
+ */
+
 session_start();
 define('BASE_URL', '..');
 require_once '../config/database.php';
@@ -11,7 +31,9 @@ $msgType = 'success';
 $today = date('Y-m-d');
 $tanggal = $_GET['tanggal'] ?? $today;
 
-// SIMPAN ABSENSI (bulk)
+/**
+ * LOGIKA PENYIMPANAN DATA (EKSEKUSI DATABASE)
+ */
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $tgl = $_POST['tanggal'] ?? $today;
     $absensi = $_POST['absensi'] ?? [];
@@ -19,20 +41,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach ($absensi as $karyawan_id => $data) {
         $karyawan_id = (int)$karyawan_id;
         $status = $data['status'] ?? 'alpha';
+        // Jam masuk hanya disimpan jika statusnya 'hadir'
         $jam_masuk = ($status === 'hadir' && !empty($data['jam_masuk'])) ? $data['jam_masuk'] : null;
         $keterangan = trim($data['keterangan'] ?? '');
 
-        // Upsert: update jika sudah ada, insert jika belum
+        // LANGKAH 1: Cari tahu apakah data sudah ada di database
         $check = $db->prepare("SELECT id FROM absensi WHERE karyawan_id=? AND tanggal=?");
         $check->bind_param("is", $karyawan_id, $tgl);
         $check->execute();
         $existing = $check->get_result()->fetch_assoc();
 
         if ($existing) {
+            // LANGKAH 2a: Jika ADA, perbarui (UPDATE)
             $stmt = $db->prepare("UPDATE absensi SET status=?, jam_masuk=?, keterangan=? WHERE id=?");
             $stmt->bind_param("sssi", $status, $jam_masuk, $keterangan, $existing['id']);
             $stmt->execute();
         } else {
+            // LANGKAH 2b: Jika TIDAK ADA, tambah baru (INSERT)
             $stmt = $db->prepare("INSERT INTO absensi (karyawan_id, tanggal, status, jam_masuk, keterangan) VALUES (?,?,?,?,?)");
             $stmt->bind_param("issss", $karyawan_id, $tgl, $status, $jam_masuk, $keterangan);
             $stmt->execute();
@@ -42,9 +67,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $tanggal = $tgl;
 }
 
-// Ambil karyawan + data absensi untuk tanggal terpilih
+/**
+ * MENAMPILKAN DATA UNTUK FORM
+ * Kita mengambil daftar seluruh karyawan dan menggabungkannya dengan data absensi 
+ * (jika sudah ada) untuk ditampilkan kembali ke form input.
+ */
 $karyawan_list = $db->query("SELECT * FROM karyawan ORDER BY nama_karyawan");
 $absensi_hari = [];
+
+// Mengambil data absen yang sudah ada pada tanggal terpilih agar form terisi otomatis (Pre-fill)
 $res = $db->prepare("SELECT * FROM absensi WHERE tanggal=?");
 $res->bind_param("s", $tanggal);
 $res->execute();

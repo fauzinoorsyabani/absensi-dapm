@@ -1,4 +1,14 @@
 <?php
+/**
+ * HALAMAN MANAJEMEN KARYAWAN (CRUD)
+ * Halaman ini menangani proses pengelolaan data master karyawan.
+ * CRUD adalah singkatan dari Create, Read, Update, dan Delete.
+ * 
+ * Standar Keamanan:
+ * Menggunakan 'Prepared Statements' ($db->prepare) untuk mencegah SQL INJECTION, 
+ * yaitu teknik peretasan dengan memanipulasi input form.
+ */
+
 session_start();
 define('BASE_URL', '..');
 require_once '../config/database.php';
@@ -9,7 +19,10 @@ $db = getDB();
 $msg = '';
 $msgType = 'success';
 
-// TAMBAH
+/**
+ * 1. PROSES CREATE (TAMBAH DATA)
+ * Mengambil data dari form modal tambah dan menyimpannya ke database.
+ */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi']) && $_POST['aksi'] === 'tambah') {
     $nama = trim($_POST['nama_karyawan'] ?? '');
     $jabatan = trim($_POST['jabatan'] ?? '');
@@ -18,6 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi']) && $_POST['ak
     $alamat = trim($_POST['alamat'] ?? '');
 
     if ($nama) {
+        // Menggunakan bind_param untuk memastikan input aman dari karakter berbahaya
         $stmt = $db->prepare("INSERT INTO karyawan (nama_karyawan, jabatan, jenis_kelamin, no_telepon, alamat) VALUES (?,?,?,?,?)");
         $stmt->bind_param("sssss", $nama, $jabatan, $jk, $telp, $alamat);
         if ($stmt->execute()) { $msg = 'Data karyawan berhasil ditambahkan!'; }
@@ -25,7 +39,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi']) && $_POST['ak
     }
 }
 
-// EDIT
+/**
+ * 2. PROSES UPDATE (UBAH DATA)
+ * Memperbarui record yang sudah ada berdasarkan ID karyawan.
+ */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi']) && $_POST['aksi'] === 'edit') {
     $id = (int)$_POST['id'];
     $nama = trim($_POST['nama_karyawan'] ?? '');
@@ -40,13 +57,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi']) && $_POST['ak
     else { $msg = 'Gagal memperbarui data!'; $msgType = 'danger'; }
 }
 
-// HAPUS
+/**
+ * 3. PROSES DELETE (HAPUS DATA)
+ * Menghapus data karyawan dari sistem. 
+ * Catatan: Biasanya pada database sudah diset 'ON DELETE CASCADE' agar absensi ikut terhapus.
+ */
 if (isset($_GET['hapus'])) {
     $id = (int)$_GET['hapus'];
+    // Melakukan pengecoran (casting) ke integer untuk memastikan keamanan ID
     $db->query("DELETE FROM karyawan WHERE id=$id");
     $msg = 'Data karyawan berhasil dihapus.';
 }
 
+/**
+ * 4. PROSES READ (TAMPIL DATA)
+ * Mengambil data dari database untuk ditampilkan ke dalam tabel.
+ */
 $daftar = $db->query("SELECT * FROM karyawan ORDER BY nama_karyawan");
 $pageTitle = 'Data Karyawan';
 include 'layout_header.php';
