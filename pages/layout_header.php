@@ -83,6 +83,7 @@
         <p>Gunungtanjung</p>
     </div>
     <nav class="py-2">
+        <?php if (isAdmin()): ?>
         <div class="nav-section">Menu Utama</div>
         <a class="nav-link <?= ($pageTitle==='Dashboard')?'active':'' ?>" href="dashboard.php">
             <i class="fas fa-tachometer-alt"></i> Dashboard
@@ -92,12 +93,21 @@
             <i class="fas fa-users"></i> Data Karyawan
         </a>
         <a class="nav-link <?= ($pageTitle==='Absensi Harian')?'active':'' ?>" href="absensi.php">
-            <i class="fas fa-calendar-check"></i> Absensi Harian
+            <i class="fas fa-calendar-check"></i> Input Absensi
         </a>
         <div class="nav-section">Laporan</div>
         <a class="nav-link <?= ($pageTitle==='Laporan Absensi')?'active':'' ?>" href="laporan.php">
             <i class="fas fa-chart-bar"></i> Laporan Absensi
         </a>
+        <?php endif; ?>
+
+        <?php if (isKaryawan()): ?>
+        <div class="nav-section">Absensi</div>
+        <a class="nav-link <?= ($pageTitle==='Absensi Mandiri')?'active':'' ?>" href="mandiri.php">
+            <i class="fas fa-fingerprint"></i> Absensi Mandiri
+        </a>
+        <?php endif; ?>
+
         <div class="nav-section">Akun</div>
         <a class="nav-link <?= ($pageTitle==='Ganti Password')?'active':'' ?>" href="profil.php">
             <i class="fas fa-key"></i> Ganti Password

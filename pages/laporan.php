@@ -3,7 +3,7 @@ session_start();
 define('BASE_URL', '..');
 require_once '../config/database.php';
 require_once '../config/auth.php';
-checkLogin();
+requireAdmin();
 
 $db = getDB();
 $bulan = $_GET['bulan'] ?? date('m');

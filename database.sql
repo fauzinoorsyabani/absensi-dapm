@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS users (
 -- =====================
 CREATE TABLE IF NOT EXISTS karyawan (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE,
+    password VARCHAR(255),
     nama_karyawan VARCHAR(100) NOT NULL,
     jabatan VARCHAR(100),
     jenis_kelamin ENUM('L','P'),

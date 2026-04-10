@@ -20,6 +20,34 @@ function checkLogin() {
 }
 
 /**
+ * Memastikan user yang login adalah Admin.
+ * Jika bukan admin (misal karyawan), akan dialihkan ke dashboard karyawan.
+ */
+function requireAdmin() {
+    checkLogin();
+    if ($_SESSION['role'] !== 'admin') {
+        header('Location: ' . BASE_URL . '/pages/mandiri.php');
+        exit;
+    }
+}
+
+/**
+ * Cek apakah user yang login adalah Admin.
+ */
+function isAdmin() {
+    if (session_status() === PHP_SESSION_NONE) session_start();
+    return isset($_SESSION['role']) && $_SESSION['role'] === 'admin';
+}
+
+/**
+ * Cek apakah user yang login adalah Karyawan.
+ */
+function isKaryawan() {
+    if (session_status() === PHP_SESSION_NONE) session_start();
+    return isset($_SESSION['role']) && $_SESSION['role'] === 'karyawan';
+}
+
+/**
  * Mengecek status login user tanpa melakukan pengalihan (redirect).
  * 
  * @return bool True jika sudah login, False jika belum.

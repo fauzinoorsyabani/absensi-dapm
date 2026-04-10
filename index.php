@@ -17,21 +17,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($username && $password) {
         $db = getDB();
+        
+        // 1. Cek tabel users (admin)
         $stmt = $db->prepare("SELECT * FROM users WHERE username = ?");
         $stmt->bind_param("s", $username);
         $stmt->execute();
-        $result = $stmt->get_result();
-        $user = $result->fetch_assoc();
+        $user = $stmt->get_result()->fetch_assoc();
 
         if ($user && password_verify($password, $user['password'])) {
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['username'] = $user['username'];
             $_SESSION['nama'] = $user['nama'];
-            $_SESSION['role'] = $user['role'];
+            $_SESSION['role'] = 'admin'; // Pastikan role admin
             header('Location: pages/dashboard.php');
             exit;
         } else {
-            $error = 'Username atau password salah!';
+            // 2. Cek tabel karyawan
+            $stmtK = $db->prepare("SELECT * FROM karyawan WHERE username = ?");
+            $stmtK->bind_param("s", $username);
+            $stmtK->execute();
+            $karyawan = $stmtK->get_result()->fetch_assoc();
+
+            if ($karyawan && password_verify($password, $karyawan['password'])) {
+                $_SESSION['user_id'] = $karyawan['id']; // pakai id karyawan sebagai user_id di session
+                $_SESSION['karyawan_id'] = $karyawan['id']; // simpan karyawan_id khusus
+                $_SESSION['username'] = $karyawan['username'];
+                $_SESSION['nama'] = $karyawan['nama_karyawan'];
+                $_SESSION['role'] = 'karyawan';
+                header('Location: pages/mandiri.php');
+                exit;
+            } else {
+                $error = 'Username atau password salah!';
+            }
         }
         $db->close();
     } else {

@@ -12,6 +12,7 @@ require_once '../config/database.php';
 require_once '../config/auth.php';
 
 // Proteksi: Memastikan hanya user yang sudah login yang bisa mengakses dashboard
+requireAdmin();
 checkLogin();
 
 $db = getDB();

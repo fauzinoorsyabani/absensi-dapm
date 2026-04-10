@@ -13,7 +13,7 @@ session_start();
 define('BASE_URL', '..');
 require_once '../config/database.php';
 require_once '../config/auth.php';
-checkLogin();
+requireAdmin();
 
 $db = getDB();
 $msg = '';
@@ -24,18 +24,22 @@ $msgType = 'success';
  * Mengambil data dari form modal tambah dan menyimpannya ke database.
  */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi']) && $_POST['aksi'] === 'tambah') {
+    $username = trim($_POST['username'] ?? '');
+    $password = trim($_POST['password'] ?? '');
+    if (empty($password)) $password = $username; // Default if empty
+    $password_hash = password_hash($password, PASSWORD_DEFAULT);
+
     $nama = trim($_POST['nama_karyawan'] ?? '');
     $jabatan = trim($_POST['jabatan'] ?? '');
     $jk = $_POST['jenis_kelamin'] ?? '';
     $telp = trim($_POST['no_telepon'] ?? '');
     $alamat = trim($_POST['alamat'] ?? '');
 
-    if ($nama) {
-        // Menggunakan bind_param untuk memastikan input aman dari karakter berbahaya
-        $stmt = $db->prepare("INSERT INTO karyawan (nama_karyawan, jabatan, jenis_kelamin, no_telepon, alamat) VALUES (?,?,?,?,?)");
-        $stmt->bind_param("sssss", $nama, $jabatan, $jk, $telp, $alamat);
+    if ($nama && $username) {
+        $stmt = $db->prepare("INSERT INTO karyawan (username, password, nama_karyawan, jabatan, jenis_kelamin, no_telepon, alamat) VALUES (?,?,?,?,?,?,?)");
+        $stmt->bind_param("sssssss", $username, $password_hash, $nama, $jabatan, $jk, $telp, $alamat);
         if ($stmt->execute()) { $msg = 'Data karyawan berhasil ditambahkan!'; }
-        else { $msg = 'Gagal menambahkan data!'; $msgType = 'danger'; }
+        else { $msg = 'Gagal menambahkan data (Username mungkin sudah dipakai)!'; $msgType = 'danger'; }
     }
 }
 
@@ -45,14 +49,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi']) && $_POST['ak
  */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi']) && $_POST['aksi'] === 'edit') {
     $id = (int)$_POST['id'];
+    $username = trim($_POST['username'] ?? '');
+    $password = trim($_POST['password'] ?? '');
+    
     $nama = trim($_POST['nama_karyawan'] ?? '');
     $jabatan = trim($_POST['jabatan'] ?? '');
     $jk = $_POST['jenis_kelamin'] ?? '';
     $telp = trim($_POST['no_telepon'] ?? '');
     $alamat = trim($_POST['alamat'] ?? '');
 
-    $stmt = $db->prepare("UPDATE karyawan SET nama_karyawan=?, jabatan=?, jenis_kelamin=?, no_telepon=?, alamat=? WHERE id=?");
-    $stmt->bind_param("sssssi", $nama, $jabatan, $jk, $telp, $alamat, $id);
+    if ($password) {
+        $password_hash = password_hash($password, PASSWORD_DEFAULT);
+        $stmt = $db->prepare("UPDATE karyawan SET username=?, password=?, nama_karyawan=?, jabatan=?, jenis_kelamin=?, no_telepon=?, alamat=? WHERE id=?");
+        $stmt->bind_param("sssssssi", $username, $password_hash, $nama, $jabatan, $jk, $telp, $alamat, $id);
+    } else {
+        $stmt = $db->prepare("UPDATE karyawan SET username=?, nama_karyawan=?, jabatan=?, jenis_kelamin=?, no_telepon=?, alamat=? WHERE id=?");
+        $stmt->bind_param("ssssssi", $username, $nama, $jabatan, $jk, $telp, $alamat, $id);
+    }
+
     if ($stmt->execute()) { $msg = 'Data karyawan berhasil diperbarui!'; }
     else { $msg = 'Gagal memperbarui data!'; $msgType = 'danger'; }
 }
@@ -181,6 +195,8 @@ $extraScript = "
 function editKaryawan(data) {
     document.getElementById('editId').value = data.id;
     const m = document.getElementById('modalEdit');
+    m.querySelector('[name=username]').value = data.username || '';
+    m.querySelector('[name=password]').value = '';
     m.querySelector('[name=nama_karyawan]').value = data.nama_karyawan;
     m.querySelector('[name=jabatan]').value = data.jabatan;
     m.querySelector('[name=jenis_kelamin]').value = data.jenis_kelamin;

@@ -2,6 +2,16 @@
     <label class="form-label">Nama Karyawan <span class="text-danger">*</span></label>
     <input type="text" name="nama_karyawan" class="form-control" placeholder="Nama lengkap" required>
 </div>
+<div class="row g-2 mb-3">
+    <div class="col-6">
+        <label class="form-label">Username <span class="text-danger">*</span></label>
+        <input type="text" name="username" class="form-control" placeholder="Username login" required>
+    </div>
+    <div class="col-6">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" class="form-control" placeholder="Kosongkan jika tdk diubah">
+    </div>
+</div>
 <div class="mb-3">
     <label class="form-label">Jabatan</label>
     <select name="jabatan" class="form-select">
