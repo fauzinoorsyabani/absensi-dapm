@@ -1,4 +1,6 @@
 <?php
+date_default_timezone_set('Asia/Jakarta'); // Set timezone ke WIB
+
 define('DB_HOST', 'localhost');
 define('DB_USER', 'root');
 define('DB_PASS', '');
@@ -10,5 +12,6 @@ function getDB() {
         die("Koneksi gagal: " . $conn->connect_error);
     }
     $conn->set_charset("utf8mb4");
+    $conn->query("SET time_zone = '+07:00'"); // Sinkronisasi timezone database ke WIB
     return $conn;
 }
